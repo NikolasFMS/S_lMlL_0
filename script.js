@@ -1,760 +1,891 @@
-// Звуки игры
-const clickSound = new Audio('sound/click.mp3'); // Звук клика
-const dropSound = new Audio('sound/drop.mp3'); // Звук сброса карты
+'use strict';
 
-// Настройки колод и карт
-let chuseDeckForEach = 0; // Счетчик выбора колоды
-let numberDeck = []; // Массив для хранения выбранных колод
-const colsCardsInSprites = 6; // Количество колонок с картами в спрайте
+const COLS_IN_SPRITE = 6;
+const REMOVE_COUNTS = [0, 1, 2, 3, 4, 1];
+const HAND_SIZE = 5;
+const BOARD_SIZE = 12;
 
-// Названия и параметры колод
-const deckNames = [
-    'img/deck/animals.jpg', 'img/deck/wildanimals.jpg', 'img/deck/fables.jpg',
-    'img/deck/history.jpg', 'img/deck/myths.jpg', 'img/deck/spookies.jpg',
-    'img/deck/hogwarts.jpg', 'img/deck/tvary.jpg', 'img/deck/starWars.jpg', 'img/deck/marveldc.jpg'
+const DECKS = [
+  { id: 'animals', name: 'Животные', src: 'img/deck/animals.jpg', back: 'img/back/animals.jpg', rows: 5, empty: 0 },
+  { id: 'wildanimals', name: 'Дикие животные', src: 'img/deck/wildanimals.jpg', back: 'img/back/wildanimals.jpg', rows: 5, empty: 0 },
+  { id: 'fables', name: 'Сказки', src: 'img/deck/fables.jpg', back: 'img/back/fables.jpg', rows: 6, empty: 4 },
+  { id: 'history', name: 'История', src: 'img/deck/history.jpg', back: 'img/back/history.jpg', rows: 6, empty: 4 },
+  { id: 'myths', name: 'Мифы', src: 'img/deck/myths.jpg', back: 'img/back/myths.jpg', rows: 5, empty: 0 },
+  { id: 'spookies', name: 'Страшилки', src: 'img/deck/spookies.jpg', back: 'img/back/spookies.jpg', rows: 5, empty: 0 },
+  { id: 'hogwarts', name: 'Гарри Поттер', src: 'img/deck/hogwarts.jpg', back: 'img/back/hogwarts.jpg', rows: 7, empty: 3 },
+  { id: 'tvary', name: 'Фантастические твари', src: 'img/deck/tvary.jpg', back: 'img/back/tvary.jpg', rows: 7, empty: 3 },
+  { id: 'starWars', name: 'Звёздные войны', src: 'img/deck/starWars.jpg', back: 'img/back/starWars.jpg', rows: 8, empty: 4 },
+  { id: 'marveldc', name: 'Marvel & DC', src: 'img/deck/marveldc.jpg', back: 'img/back/marveldc.jpg', rows: 11, empty: 0 },
 ];
-const rowsCardsInSprite = {
-    "animals.jpg": 5, "fables.jpg": 6, "history.jpg": 6,
-    "hogwarts.jpg": 7, "myths.jpg": 5, "spookies.jpg": 5,
-    "starWars.jpg": 8, "tvary.jpg": 7, "wildanimals.jpg": 5, "marveldc.jpg": 11
+
+const clickSound = new Audio('sound/click.mp3');
+const dropSound = new Audio('sound/drop.mp3');
+
+const ZOOM_SVG = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"></circle>
+    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  </svg>
+`;
+
+const state = {
+  deckMode: 'single',
+  advancedMode: false,
+  deckStep: 'table',
+  tableDeckIndex: null,
+  clueDeckIndex: null,
+  tableCards: [],
+  secretIndex: 0,
+  leaderHand: [],
+  clueDrawPile: [],
+  playedClues: [],
+  round: 1,
+  passTarget: 'leader',
+  selectedHandIndex: null,
+  pendingClueType: null,
+  selectedBoardIndices: [],
+  isResolving: false,
+  result: null,
+  lostRound: null,
+  showEndBoard: false,
+  soundEnabled: loadSoundPref(),
 };
-const emptyCards = [0, 0, 4, 4, 0, 0, 3, 3, 4]; // Пустые карты в колодах
-const urlImgsBack = [
-    'img/back/animals.jpg', 'img/back/wildanimals.jpg', 'img/back/fables.jpg',
-    'img/back/history.jpg', 'img/back/myths.jpg', 'img/back/spookies.jpg',
-    'img/back/hogwarts.jpg', 'img/back/tvary.jpg', 'img/back/starWars.jpg', 'img/back/marveldc.jpg'
-];
 
-// Игровые массивы
-let imagesArrayPlayer = []; // Карты выбранные игроками
-let imagesArrayVed = []; // Карты ведущего (если отличается от карт игроков)
-let shuffleDeckPlayer = []; // Перемешанный список индексов карт игроков
-let shuffleDeckVed = []; // Перемешанный список индексов карт ведущего
-let openedCards = []; // Открытые карты на столе
-let vedCards = []; // Карты ведущего после предыдущего раунда
-let openedHints = []; // Открытые подсказки
-let selectedCards = []; // Карты, выбранные игроками
+const screens = {
+  mode: document.getElementById('screenMode'),
+  deck: document.getElementById('screenDeck'),
+  pass: document.getElementById('screenPass'),
+  leader: document.getElementById('screenLeader'),
+  leaderConfirm: document.getElementById('screenLeaderConfirm'),
+  guesserClue: document.getElementById('screenGuesserClue'),
+  guesserTable: document.getElementById('screenGuesserTable'),
+  end: document.getElementById('screenEnd'),
+};
 
-// Индексы и состояния карт
-let selectedCardIndex = null; // Индекс выбранной карты
-let shuffledIndexesPlayer = []; // Перемешанные индексы карт в колоде игроков
-let shuffledIndexesVed = []; // Перемешанные индексы карт в колоде ведущего
-let indexEmptyHint = null; // Индекс ранее выбранной карты в колоде ведущего
+const ui = {
+  roundStepper: document.getElementById('roundStepper'),
+  btnSound: document.getElementById('btnSound'),
+  iconSoundOn: document.getElementById('iconSoundOn'),
+  iconSoundOff: document.getElementById('iconSoundOff'),
+  btnRules: document.getElementById('btnRules'),
+  btnRestartMenu: document.getElementById('btnRestartMenu'),
 
-// Игра и управление ходом
-let turne = null; // Текущий ход (ведущего или игроков)
-let round = 0; // Текущий раунд
-let chuseCardPlayer = 0; // Количество выбранных карт для игроков
-let secretCard = null; // Секретная карта
-let rejimeGame = null; // Режим игры
+  modeSingle: document.getElementById('modeSingle'),
+  modeDouble: document.getElementById('modeDouble'),
+  toggleAdvanced: document.getElementById('toggleAdvanced'),
+  btnToDeckSelect: document.getElementById('btnToDeckSelect'),
 
-// Статусы и условия игры
-let chuseHint = false; // Выбор подсказки активен или нет
-let luse = false; // Проигрыш
-let win = false; // Проверка на победу
-let notPush = false; // Блокировка нажатий на кнопки и карты
+  deckTitle: document.getElementById('deckTitle'),
+  deckGrid: document.getElementById('deckGrid'),
+  btnDeckBack: document.getElementById('btnDeckBack'),
+  btnRandomDeck: document.getElementById('btnRandomDeck'),
 
-// Тексты для действий игроков
-const textForPlayers = [
-    'Угадывающие должны убрать 1 карту', 'Угадывающие должны убрать 2 карты',
-    'Угадывающие должны убрать 3 карты', 'Угадывающие должны убрать 4 карты',
-    'Угадывающие должны убрать 1 карту'
-];
+  passKicker: document.getElementById('passKicker'),
+  passTitle: document.getElementById('passTitle'),
+  passSub: document.getElementById('passSub'),
+  btnPassContinue: document.getElementById('btnPassContinue'),
 
-// Функция создания карт для выбора колоды
-function createDeckCards() {
-    const deckContainer = document.getElementById("deckContainer");
-    for (let i = 0; i < urlImgsBack.length; i++) {
-        const deckCard = document.createElement("div");
-        deckCard.classList.add("deck");
-        deckCard.id = `card${i + 1}`;
-        deckCard.onclick = () => ChuseDeckForGame(i);
-        deckContainer.appendChild(deckCard);
-    }
+  leaderBoardSection: document.getElementById('leaderBoardSection'),
+  leaderHandSection: document.getElementById('leaderHandSection'),
+  btnLeaderJump: document.getElementById('btnLeaderJump'),
+  leaderTableMeta: document.getElementById('leaderTableMeta'),
+  leaderPlayedClues: document.getElementById('leaderPlayedClues'),
+  leaderBoardGrid: document.getElementById('leaderBoardGrid'),
+  leaderClueMeta: document.getElementById('leaderClueMeta'),
+  leaderHandGrid: document.getElementById('leaderHandGrid'),
+  directionBar: document.getElementById('directionBar'),
+  btnClueKeep: document.getElementById('btnClueKeep'),
+  btnClueRemove: document.getElementById('btnClueRemove'),
+
+  leaderConfirmShowcase: document.getElementById('leaderConfirmShowcase'),
+  leaderConfirmVerdict: document.getElementById('leaderConfirmVerdict'),
+  btnClueCancel: document.getElementById('btnClueCancel'),
+  btnClueConfirm: document.getElementById('btnClueConfirm'),
+
+  guesserNewClue: document.getElementById('guesserNewClue'),
+  guesserNewVerdict: document.getElementById('guesserNewVerdict'),
+  guesserHistoryClues: document.getElementById('guesserHistoryClues'),
+  btnToGuesserTable: document.getElementById('btnToGuesserTable'),
+
+  btnBackToClues: document.getElementById('btnBackToClues'),
+  guesserTableTitle: document.getElementById('guesserTableTitle'),
+  guesserTableMeta: document.getElementById('guesserTableMeta'),
+  guesserPlayedClues: document.getElementById('guesserPlayedClues'),
+  guesserBoardGrid: document.getElementById('guesserBoardGrid'),
+  btnConfirmRemove: document.getElementById('btnConfirmRemove'),
+
+  endTitle: document.getElementById('endTitle'),
+  endSub: document.getElementById('endSub'),
+  endSecretCard: document.getElementById('endSecretCard'),
+  endCluesStrip: document.getElementById('endCluesStrip'),
+  endBoardGrid: document.getElementById('endBoardGrid'),
+  btnToggleEndBoard: document.getElementById('btnToggleEndBoard'),
+  btnEndMenu: document.getElementById('btnEndMenu'),
+  btnEndReplay: document.getElementById('btnEndReplay'),
+
+  zoomModal: document.getElementById('zoomModal'),
+  zoomCard: document.getElementById('zoomCard'),
+  zoomCaption: document.getElementById('zoomCaption'),
+  btnZoomClose: document.getElementById('btnZoomClose'),
+
+  rulesModal: document.getElementById('rulesModal'),
+  btnRulesClose: document.getElementById('btnRulesClose'),
+};
+
+function loadSoundPref() {
+  try {
+    return localStorage.getItem('similo_sound') !== 'off';
+  } catch {
+    return true;
+  }
 }
 
-// Функция создания игровых карт
-function createGameCards() {
-    const gameCardsContainer = document.getElementById("gameCardsContainer");
-    for (let i = 1; i <= 12; i++) {
-        const gameCard = document.createElement("div");
-        gameCard.classList.add("card");
-        gameCard.onclick = () => chusePlayersCards(i);
-        gameCardsContainer.appendChild(gameCard);
-    }
+function saveSoundPref(enabled) {
+  try {
+    localStorage.setItem('similo_sound', enabled ? 'on' : 'off');
+  } catch {
+    // ignore storage errors
+  }
 }
 
-// Функция создания карт для выбора подсказок
-function createHintCards() {
-    const hintsContainer = document.getElementById("hintsContainer");
-    for (let i = 1; i <= 5; i++) {
-        const hintCard = document.createElement("div");
-        hintCard.classList.add("chuse-card");
-        hintCard.onclick = () => chuseCardHints(i);
-        hintsContainer.appendChild(hintCard);
+function playSound(audio) {
+  if (!state.soundEnabled) return;
+  try {
+    audio.currentTime = 0;
+    const promise = audio.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {});
     }
+  } catch {
+    // ignore audio playback blocks
+  }
 }
 
-// Функция для выбора спрайта и создания стилей карт
-function generateDeckStyles(deckNumber, imageArray) {
-
-    const selectedDeck = deckNames[deckNumber].split('/').pop();; // Получаем имя выбранной колоды
-    console.log("Колода:", selectedDeck);
-
-    const rows = rowsCardsInSprite[selectedDeck]; // Количество строк в спрайте
-    const cols = colsCardsInSprites; // Количество колонок всегда 6
-    const cardWidth = 100 / (cols - 1); // Ширина каждой карты в процентах
-    const cardHeight = 100 / (rows - 1); // Высота каждой карты в процентах
-
-    // Очищаем массив перед добавлением новых стилей
-    imageArray.length = 0;
-
-    // Создаем стили для каждой карты в спрайте
-    for (let row = 0; row < rows; row++) {
-        for (let col = 0; col < cols; col++) {
-            let cardStyle = {
-                'background-image': `url('${deckNames[deckNumber]}')`,
-                'background-position': `${col * cardWidth}% ${row * cardHeight}%`,
-                'background-size': `${cols * 100}% ${rows * 100}%`,
-            };
-            imageArray.push(cardStyle); // Добавляем стили в массив
-        }
-    }
-
-    for (let del = 1; del < emptyCards[deckNumber] + 1; del++) {
-        imageArray.pop();
-    }
-    return imageArray;
+function updateSoundIcon() {
+  ui.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+  ui.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
 }
 
-// Функция для перемешивания индексов карт
-function shuffleCards(array, shaffleArray) {
-    shaffleArray.length = 0; // Очищаем перемешанный массив
-    for (let i = 0; i < array.length; i++) {
-        shaffleArray.push(i); // Заполняем массив индексами
+function pluralCards(n) {
+  if (n === 1) return '1 карту';
+  if (n >= 2 && n <= 4) return `${n} карты`;
+  return `${n} карт`;
+}
+
+function pause(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function shuffle(items) {
+  const arr = items.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildDeckCards(deckIndex) {
+  const deck = DECKS[deckIndex];
+  const cards = [];
+  for (let row = 0; row < deck.rows; row++) {
+    for (let col = 0; col < COLS_IN_SPRITE; col++) {
+      cards.push({
+        deckId: deck.id,
+        src: deck.src,
+        col,
+        row,
+        cols: COLS_IN_SPRITE,
+        rows: deck.rows,
+        eliminatedRound: null,
+      });
     }
-    simpleShuffle(shaffleArray);
-    return shaffleArray;
+  }
+  if (deck.empty > 0) {
+    cards.splice(cards.length - deck.empty, deck.empty);
+  }
+  return cards;
 }
 
-// Функция Фишера-Йетса с многократным перемешиванием
-function simpleShuffle(array) {
-    // Генерируем случайное число от 7 до 22 для количества перемешиваний
-    const times = ultraRandom(7, 22);
+function applyCardSprite(el, card) {
+  const posX = (card.col / (card.cols - 1)) * 100;
+  const posY = (card.row / (card.rows - 1)) * 100;
+  el.classList.add('card-sprite');
+  el.style.backgroundImage = `url('${card.src}')`;
+  el.style.backgroundPosition = `${posX}% ${posY}%`;
+  el.style.backgroundSize = `${card.cols * 100}% ${card.rows * 100}%`;
+}
 
-    // Запускаем алгоритм Фишера-Йетса несколько раз
-    for (let t = 0; t < times; t++) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
+function createZoomTrigger(card, caption) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'zoom-trigger';
+  btn.setAttribute('aria-label', 'Увеличить карту');
+  btn.innerHTML = ZOOM_SVG;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openZoom(card, caption);
+  });
+  return btn;
+}
+
+function openZoom(card, caption = '') {
+  playSound(clickSound);
+  applyCardSprite(ui.zoomCard, card);
+  if (caption) {
+    ui.zoomCaption.textContent = caption;
+    ui.zoomCaption.classList.remove('hidden');
+  } else {
+    ui.zoomCaption.classList.add('hidden');
+  }
+  ui.zoomModal.classList.remove('hidden');
+}
+
+function closeZoom() {
+  ui.zoomModal.classList.add('hidden');
+}
+
+function showScreen(name) {
+  Object.entries(screens).forEach(([key, el]) => {
+    el.classList.toggle('hidden', key !== name);
+  });
+
+  const inGame = !['mode', 'deck'].includes(name);
+  ui.roundStepper.classList.toggle('hidden', !inGame);
+  ui.btnRestartMenu.classList.toggle('hidden', !inGame);
+
+  updateRoundStepper(name === 'end');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function updateRoundStepper(isEnd) {
+  const dots = ui.roundStepper.querySelectorAll('.step-dot');
+  dots.forEach((dot) => {
+    const r = Number(dot.dataset.round);
+    dot.classList.remove('is-current', 'is-done');
+    if (isEnd) {
+      if (state.result === 'win' || (state.lostRound && r < state.lostRound)) {
+        dot.classList.add('is-done');
+      } else if (state.lostRound === r) {
+        dot.classList.add('is-current');
+      }
+      return;
     }
-    return array;
+    if (r < state.round) {
+      dot.classList.add('is-done');
+    } else if (r === state.round) {
+      dot.classList.add('is-current');
+    }
+  });
 }
 
-// Функция для генерации случайного числа с учётом времени
-function ultraRandom(min, max) {
-    const now = Date.now();
-    const timeBasedRandom = (now % 1000) / 1000;
-    const randomValue = (Math.random() + Math.random() * timeBasedRandom - Math.random() * timeBasedRandom);
+function renderDeckGrid() {
+  ui.deckGrid.innerHTML = '';
+  DECKS.forEach((deck, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'deck-item';
 
-    // Гарантируем, что результат находится в пределах min и max
-    return Math.floor((Math.abs(randomValue) % 1) * (max - min + 1)) + min;
+    const cover = document.createElement('div');
+    cover.className = 'deck-cover';
+    cover.style.backgroundImage = `url('${deck.back}')`;
+
+    const name = document.createElement('span');
+    name.className = 'deck-name';
+    name.textContent = deck.name;
+
+    btn.appendChild(cover);
+    btn.appendChild(name);
+    btn.addEventListener('click', () => handleDeckSelect(index));
+    ui.deckGrid.appendChild(btn);
+  });
 }
 
-// Функция для отображения карт на странице
-function displayShuffledCards(cardClass) {
-    const cards = document.querySelectorAll(cardClass); // Получаем все элементы с указанным классом
+function updateDeckScreenTitle() {
+  if (state.deckMode === 'single') {
+    ui.deckTitle.textContent = 'Выберите колоду';
+  } else if (state.deckStep === 'table') {
+    ui.deckTitle.textContent = 'Колода на стол (1/2)';
+  } else {
+    ui.deckTitle.textContent = 'Колода подсказок (2/2)';
+  }
+}
 
-    if (cardClass === '.chuse-card') {
-        // Проверяем, совпадают ли колоды игрока и ведущего
-        let nextCardIndex = (numberDeck[0] === numberDeck[1])
-            ? shuffledIndexesPlayer.shift()
-            : shuffledIndexesVed.shift();
+function handleDeckSelect(index) {
+  playSound(clickSound);
+  if (state.deckMode === 'single') {
+    state.tableDeckIndex = index;
+    state.clueDeckIndex = index;
+    startNewGame();
+    return;
+  }
 
-        // Если массив vedCards пустой, загружаем новые карты из массива перемешанных карт
-        if (vedCards.length === 0 && nextCardIndex !== undefined) {
-            for (let i = 0; i < cards.length; i++) {
-                if (shuffledIndexesVed.length > 0) {
-                    nextCardIndex = shuffledIndexesVed.shift(); // Получаем новую карту
-                }
-                if (nextCardIndex !== undefined) {
-                    vedCards.push(nextCardIndex); // Добавляем в массив карт ведущего
-                }
-            }
-        } else if (nextCardIndex !== undefined) {
-            vedCards.push(nextCardIndex); // Добавляем в массив карт ведущего
-        }
+  if (state.deckStep === 'table') {
+    state.tableDeckIndex = index;
+    state.deckStep = 'clues';
+    updateDeckScreenTitle();
+  } else {
+    state.clueDeckIndex = index;
+    startNewGame();
+  }
+}
 
-        // Отображаем карты из vedCards
-        vedCards.forEach((cardIndex, i) => {
-            if (i < cards.length && imagesArrayVed[cardIndex]) {
-                const cardStyle = imagesArrayVed[cardIndex];
-                Object.assign(cards[i].style, {
-                    'background-image': cardStyle['background-image'],
-                    'background-position': cardStyle['background-position'],
-                    'background-size': cardStyle['background-size'],
-                    'width': cardStyle['width'],
-                    'height': cardStyle['height']
-                });
-            }
-        });
+function startNewGame() {
+  const sameDeck = state.tableDeckIndex === state.clueDeckIndex;
 
-        simpleShuffle(shuffledIndexesVed);
-        console.log("Колода ведущего", shuffledIndexesVed);
-        console.log("Карты ведущего", vedCards);
+  if (sameDeck) {
+    const shuffled = shuffle(buildDeckCards(state.tableDeckIndex));
+    state.tableCards = shuffled.slice(0, BOARD_SIZE);
+    state.leaderHand = shuffled.slice(BOARD_SIZE, BOARD_SIZE + HAND_SIZE);
+    state.clueDrawPile = shuffled.slice(BOARD_SIZE + HAND_SIZE);
+  } else {
+    const shuffledTable = shuffle(buildDeckCards(state.tableDeckIndex));
+    const shuffledClues = shuffle(buildDeckCards(state.clueDeckIndex));
+    state.tableCards = shuffledTable.slice(0, BOARD_SIZE);
+    state.leaderHand = shuffledClues.slice(0, HAND_SIZE);
+    state.clueDrawPile = shuffledClues.slice(HAND_SIZE);
+  }
+
+  state.secretIndex = Math.floor(Math.random() * BOARD_SIZE);
+  state.playedClues = [];
+  state.round = 1;
+  state.selectedHandIndex = null;
+  state.pendingClueType = null;
+  state.selectedBoardIndices = [];
+  state.isResolving = false;
+  state.result = null;
+  state.lostRound = null;
+  state.showEndBoard = false;
+
+  openPassScreen('leader');
+}
+
+function openPassScreen(target) {
+  state.passTarget = target;
+  const toRemove = REMOVE_COUNTS[state.round];
+  ui.passKicker.textContent = `Раунд ${state.round} из 5`;
+
+  if (target === 'leader') {
+    ui.passTitle.textContent = 'Ход ведущего';
+    ui.passSub.textContent =
+      state.round === 1
+        ? 'Посмотрите загаданную карту и выберите подсказку'
+        : `Угадывающие уберут ${pluralCards(toRemove)}`;
+  } else {
+    ui.passTitle.textContent = 'Ход угадывающих';
+    ui.passSub.textContent = `Изучите подсказку и уберите ${pluralCards(toRemove)}`;
+  }
+
+  showScreen('pass');
+}
+
+function createClueElement(clue, large = false) {
+  const frame = document.createElement('div');
+  frame.className = `clue-frame ${clue.type === 'keep' ? 'is-keep' : 'is-remove'}${large ? ' clue-frame-lg' : ''}`;
+
+  const face = document.createElement('div');
+  face.className = 'clue-face';
+  applyCardSprite(face, clue.card);
+
+  frame.appendChild(face);
+  return frame;
+}
+
+function renderCluesStrip(container, clues) {
+  container.innerHTML = '';
+  if (!clues.length) {
+    container.classList.add('hidden');
+    return;
+  }
+  container.classList.remove('hidden');
+
+  clues.forEach((clue) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'clue-thumb-item';
+
+    const frame = createClueElement(clue, false);
+    const label = document.createElement('span');
+    label.className = `clue-label ${clue.type === 'keep' ? 'is-keep' : 'is-remove'}`;
+    label.textContent = `Р${clue.round} ${clue.type === 'keep' ? '↑' : '→'}`;
+
+    item.appendChild(frame);
+    item.appendChild(label);
+    const caption = `Раунд ${clue.round} · ${clue.type === 'keep' ? 'Подходит' : 'Не подходит'}`;
+    item.addEventListener('click', () => openZoom(clue.card, caption));
+    container.appendChild(item);
+  });
+}
+
+function getRemainingCount() {
+  return state.tableCards.filter((c) => c.eliminatedRound === null).length;
+}
+
+function renderBoard(container, { revealSecret, interactive }) {
+  container.innerHTML = '';
+
+  state.tableCards.forEach((card, index) => {
+    const el = document.createElement('div');
+    el.className = 'board-card';
+    applyCardSprite(el, card);
+
+    const isEliminated = card.eliminatedRound !== null;
+    const isSecret = index === state.secretIndex;
+    const isSelected = interactive && state.selectedBoardIndices.includes(index);
+
+    if (isEliminated) {
+      el.classList.add('is-eliminated');
+      const mark = document.createElement('span');
+      mark.className = 'card-mark card-mark-eliminated';
+      mark.textContent = `✕ Р${card.eliminatedRound}`;
+      el.appendChild(mark);
+    } else if (revealSecret && isSecret) {
+      el.classList.add('is-secret');
+      const mark = document.createElement('span');
+      mark.className = 'card-mark card-mark-secret';
+      mark.textContent = '★';
+      el.appendChild(mark);
+    } else if (isSelected) {
+      el.classList.add('is-selected');
+      const mark = document.createElement('span');
+      mark.className = 'card-mark card-mark-selected';
+      mark.textContent = '✕';
+      el.appendChild(mark);
+    }
+
+    const zoomCaption = revealSecret && isSecret
+      ? 'Загаданная карта'
+      : isEliminated
+        ? `Выбыла в раунде ${card.eliminatedRound}`
+        : '';
+
+    el.appendChild(createZoomTrigger(card, zoomCaption));
+
+    if (interactive && !isEliminated) {
+      el.addEventListener('click', () => toggleBoardSelection(index));
     } else {
-        // Для других классов отображаем карты из массива openedCards или перемешанных
-        for (let i = 0; i < cards.length; i++) {
-            const cardIndex = openedCards[i] !== undefined ? openedCards[i] : shuffledIndexesPlayer.shift(); // Получаем индекс из openedCards или перемешанных
-            if (cardIndex !== undefined && imagesArrayPlayer[cardIndex]) {
-                const cardStyle = imagesArrayPlayer[cardIndex];
-                Object.assign(cards[i].style, {
-                    'background-image': cardStyle['background-image'],
-                    'background-position': cardStyle['background-position'],
-                    'background-size': cardStyle['background-size'],
-                    'width': cardStyle['width'],
-                    'height': cardStyle['height']
-                });
-            }
-
-            // Добавляем индекс в openedCards, если его там нет
-            if (cardIndex !== undefined && !openedCards.includes(cardIndex)) {
-                openedCards.push(cardIndex);
-            }
-        }
-        simpleShuffle(openedCards);
-        console.log("Карты игроков", openedCards);
-    }
-}
-
-// Функция для выбора случайной загаданной карты из списка показанных карт на столе
-function chuseSecretCard() {
-    // Проверяем, есть ли открытые карты
-    if (openedCards.length === 0) {
-        console.error("Ошибка: нет открытых карт для выбора секретной карты.");
-        return;
+      el.addEventListener('click', () => openZoom(card, zoomCaption));
     }
 
-    // Выбираем случайный индекс карты из открытых карт
-    let randomIndex = null;
+    container.appendChild(el);
+  });
+}
 
-    const indexFor = ultraRandom(0, 17);
+/* --- ЭТАП ВЕДУЩЕГО (ПОЛЕ + РУКА НА ОДНОМ ЭКРАНЕ) --- */
 
-    for (i = 1; i < indexFor; i++) {
-        randomIndex = ultraRandom(0, 11);; // Генерирует случайное число от 0 до 12
+function scrollToEl(el) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateLeaderJumpButton() {
+  if (screens.leader.classList.contains('hidden')) {
+    ui.btnLeaderJump.classList.add('hidden');
+    return;
+  }
+
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  if (maxScroll <= 40) {
+    ui.btnLeaderJump.classList.add('hidden');
+    return;
+  }
+
+  ui.btnLeaderJump.classList.remove('hidden');
+  const closerToTop = window.scrollY < maxScroll / 2;
+  ui.btnLeaderJump.dataset.dir = closerToTop ? 'down' : 'up';
+  ui.btnLeaderJump.textContent = closerToTop ? 'К руке ↓' : 'К полю ↑';
+}
+
+function openLeaderScreen({ scrollToHand = false } = {}) {
+  ui.leaderTableMeta.textContent = `Осталось ${getRemainingCount()} из ${BOARD_SIZE}`;
+  ui.leaderClueMeta.textContent = state.advancedMode ? 'Только «Не подходит»' : '';
+
+  ui.btnClueKeep.classList.toggle('hidden', state.advancedMode);
+  ui.directionBar.classList.toggle('is-single', state.advancedMode);
+
+  renderBoard(ui.leaderBoardGrid, { revealSecret: true, interactive: false });
+  renderCluesStrip(ui.leaderPlayedClues, state.playedClues);
+  renderLeaderHand();
+  updateClueDirectionButtons();
+  showScreen('leader');
+
+  requestAnimationFrame(() => {
+    if (scrollToHand) {
+      scrollToEl(ui.leaderHandSection);
     }
-    // Устанавливаем секретную карту по индексу
-    secretCard = randomIndex;
-    if (secretCard === null) {
-        chuseSecretCard();
+    updateLeaderJumpButton();
+  });
+}
+
+function renderLeaderHand() {
+  ui.leaderHandGrid.innerHTML = '';
+
+  state.leaderHand.forEach((card, index) => {
+    const el = document.createElement('div');
+    el.className = 'hand-card';
+    applyCardSprite(el, card);
+
+    if (state.selectedHandIndex === index) {
+      el.classList.add('is-selected');
     }
-}
 
-function showSecretCard() {
-    // Получаем все карты на столе
-    const cards = document.querySelectorAll('.card');
-
-    // Добавляем стили для выделения секретной карты
-    const secretCardStyle = cards[secretCard];
-    secretCardStyle.classList.add('selected'); // Добавляем класс для стилизации
-    secretCardStyle.classList.add('secret');
-}
-
-function hideSecretCard() {
-    // Получаем все карты на столе
-    const cards = document.querySelectorAll('.card');
-
-    // Убираем выделение у секретной карты
-    const secretCardStyle = cards[secretCard];
-    secretCardStyle.classList.remove('selected'); // Убираем класс выделения
-}
-
-function changePage(pageNumber) {
-    // Получаем все элементы с классом 'container'
-    let pages = document.querySelectorAll('.container');
-
-    // Скрываем все страницы
-    pages.forEach(page => {
-        page.style.display = 'none';
+    el.appendChild(createZoomTrigger(card, 'Карта из руки'));
+    el.addEventListener('click', () => {
+      playSound(clickSound);
+      const selecting = state.selectedHandIndex !== index;
+      state.selectedHandIndex = selecting ? index : null;
+      renderLeaderHand();
+      updateClueDirectionButtons();
+      if (selecting && window.innerWidth <= 860) {
+        ui.directionBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     });
 
-    // Показываем только нужную страницу
-    if (pages[pageNumber]) {
-        pages[pageNumber].style.display = 'flex';
-    }
-    // Скрываем загрузочный экран
-    const overlay = document.querySelector('.overlay.load');
-    overlay.classList.remove('hidden');
+    ui.leaderHandGrid.appendChild(el);
+  });
 }
 
-function scrollToTop() {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function updateClueDirectionButtons() {
+  const hasSelection = state.selectedHandIndex !== null;
+  ui.btnClueKeep.disabled = !hasSelection;
+  ui.btnClueRemove.disabled = !hasSelection;
 }
 
-function scrollToDown() {
-    window.scrollTo({
-        top: document.body.scrollHeight, //|| document.documentElement.scrollHeight,
-        behavior: 'smooth' // Плавная прокрутка
-    });
+function openLeaderConfirm(type) {
+  if (state.selectedHandIndex === null) return;
+  playSound(dropSound);
+  state.pendingClueType = type;
+
+  const clue = {
+    card: state.leaderHand[state.selectedHandIndex],
+    type,
+    round: state.round,
+  };
+
+  ui.leaderConfirmShowcase.innerHTML = '';
+  const frame = createClueElement(clue, true);
+  frame.addEventListener('click', () =>
+    openZoom(clue.card, type === 'keep' ? 'Подходит' : 'Не подходит')
+  );
+  ui.leaderConfirmShowcase.appendChild(frame);
+
+  ui.leaderConfirmVerdict.className = `clue-verdict ${type === 'keep' ? 'is-keep' : 'is-remove'}`;
+  ui.leaderConfirmVerdict.textContent =
+    type === 'keep' ? '↑ Подходит' : '→ Не подходит';
+
+  showScreen('leaderConfirm');
 }
 
-// Функция для удаления атрибута onclick со всех элементов
-function removeAllOnClick() {
-    // Получаем все элементы с атрибутом onclick
-    const elements = document.querySelectorAll('[onclick]');
+function confirmLeaderClue() {
+  if (state.selectedHandIndex === null || !state.pendingClueType) return;
+  playSound(clickSound);
 
-    // Проходим по всем найденным элементам
-    elements.forEach(element => {
-        element.removeAttribute('onclick'); // Удаляем атрибут onclick
-    });
+  const playedCard = state.leaderHand.splice(state.selectedHandIndex, 1)[0];
+  state.playedClues.push({
+    card: playedCard,
+    type: state.pendingClueType,
+    round: state.round,
+  });
+
+  if (state.clueDrawPile.length > 0) {
+    state.leaderHand.push(state.clueDrawPile.shift());
+  }
+
+  state.selectedHandIndex = null;
+  state.pendingClueType = null;
+  state.selectedBoardIndices = [];
+
+  openPassScreen('guesser');
 }
 
-function MenuOverlay() {
-    scrollToTop();
+/* --- ЭТАПЫ УГАДЫВАЮЩИХ --- */
+
+function openGuesserClue() {
+  const latest = state.playedClues[state.playedClues.length - 1];
+  const previous = state.playedClues.slice(0, -1);
+
+  ui.guesserNewClue.innerHTML = '';
+  const frame = createClueElement(latest, true);
+  frame.addEventListener('click', () =>
+    openZoom(latest.card, `Раунд ${latest.round} · ${latest.type === 'keep' ? 'Подходит' : 'Не подходит'}`)
+  );
+  ui.guesserNewClue.appendChild(frame);
+
+  ui.guesserNewVerdict.className = `clue-verdict ${latest.type === 'keep' ? 'is-keep' : 'is-remove'}`;
+  ui.guesserNewVerdict.textContent =
+    latest.type === 'keep' ? '↑ Подходит' : '→ Не подходит';
+
+  renderCluesStrip(ui.guesserHistoryClues, previous);
+  showScreen('guesserClue');
+}
+
+function openGuesserTable() {
+  const needed = REMOVE_COUNTS[state.round];
+  ui.guesserTableTitle.textContent = `Уберите ${pluralCards(needed)}`;
+  ui.guesserTableMeta.textContent = `Осталось ${getRemainingCount()}`;
+
+  renderCluesStrip(ui.guesserPlayedClues, state.playedClues);
+  renderBoard(ui.guesserBoardGrid, { revealSecret: false, interactive: true });
+  updateRemoveButton();
+  showScreen('guesserTable');
+}
+
+function toggleBoardSelection(index) {
+  if (state.isResolving) return;
+  const needed = REMOVE_COUNTS[state.round];
+  const pos = state.selectedBoardIndices.indexOf(index);
+
+  if (pos >= 0) {
     playSound(clickSound);
-
-    const overlay = document.querySelector('.overlay.menu-overlay');
-    const textOverlay = document.querySelector('.table-text.menu');
-    const textTop = document.getElementById('text-chuse-deck');
-
-    if (textTop.textContent.includes('Колода для ведущего')) {
-        textOverlay.textContent = "Ход ведущего";
-    } else if (textTop.textContent.includes('Выберите колоду для игроков')) {
-        textTop.textContent = "Выберите колоду для ведущего";
-    } else {
-        textTop.textContent = "Выберите колоду для игроков";
-        textOverlay.textContent = "Колода для ведущего";
-    }
-    overlay.classList.add('hidden');
-}
-
-function ChuseDeckForGame(number) {
+    state.selectedBoardIndices.splice(pos, 1);
+  } else if (state.selectedBoardIndices.length < needed) {
     playSound(clickSound);
+    state.selectedBoardIndices.push(index);
+  } else {
+    return;
+  }
 
-    const overlay = document.querySelector('.overlay.menu-overlay');
-
-    numberDeck.push(number);
-    console.log('Выбрана колода номер: ', numberDeck);
-    if (numberDeck.length === 2) {
-        overlay.classList.add('hidden');
-        NextTurnTable();
-    } else {
-        overlay.classList.remove('hidden');
-    }
+  renderBoard(ui.guesserBoardGrid, { revealSecret: false, interactive: true });
+  updateRemoveButton();
 }
 
-function startGame() {
-    // Генерация стилей для выбранной колоды
-    generateDeckStyles(numberDeck[0], imagesArrayPlayer);
-    // Перемешиваем индексы карт
-    shuffledIndexesPlayer = shuffleCards(imagesArrayPlayer, shuffleDeckPlayer);
-    console.log("Колода перемешанных карт игроков:", shuffledIndexesPlayer);
+function updateRemoveButton() {
+  const needed = REMOVE_COUNTS[state.round];
+  const count = state.selectedBoardIndices.length;
+  const ready = count === needed && !state.isResolving;
 
-    // Если колоды игрока и ведущего совпадают
-    if (numberDeck[0] === numberDeck[1]) {
-        imagesArrayVed = imagesArrayPlayer;
-        shuffledIndexesVed = shuffledIndexesPlayer;
-    } else {
-        generateDeckStyles(numberDeck[1], imagesArrayVed);
-        shuffledIndexesVed = shuffleCards(imagesArrayVed, shuffleDeckVed);
-    }
-
-    // Отображаем перемешанные карты на странице
-    displayShuffledCards('.card');
-    displayShuffledCards('.chuse-card');
-    // Выбираем и показываем секретную карту
-    chuseSecretCard(); // Выбираем случайную секретную карту
-    showSecretCard(); // Показываем секретную карту ведущему
-    // Переход на страницу игры
-    changePage(1); // Переход на страницу игры
+  ui.btnConfirmRemove.disabled = !ready;
+  ui.btnConfirmRemove.textContent = ready
+    ? `Убрать (${count}/${needed})`
+    : `Выберите ещё ${needed - count}`;
 }
 
-function NextTurnTable() {
-    const overlay = document.querySelector('.overlay.load');
-    // Показ оверлея
-    if (overlay.classList.contains('hidden')) {
-        if (round === 0) {
-            playSound(clickSound);
-            startGame(); // Запускаем игру
-            turne = "ved";
-        } else {
-            overlay.classList.remove('hidden'); // Показываем оверлей при запуске
-        }
-    } else {
-        playSound(clickSound);
-        if (round === 0) {
-            playSound(dropSound);
-            overlay.classList.remove('hidden'); // Скрываем оверлей после выполнения
-            scrollToTop(); // Прокрутка к верхней части страницы
-        } else {
-            handleNextTurn(); // Выполняем действия для следующего хода
-        }
-        overlay.classList.add('hidden'); // Добавляем оверлей после выполнения
-    }
-    updateText(); // Обновляем текст на экране
-    checkEndGame(); // Проверка и завершение игры
-}
+async function resolveGuesserRemoval() {
+  const needed = REMOVE_COUNTS[state.round];
+  if (state.isResolving || state.selectedBoardIndices.length !== needed) return;
 
-function checkEndGame() {
-    const textTable = document.querySelector('.table-loading');
-    const endButton = document.querySelector('.btn.end');
+  state.isResolving = true;
+  updateRemoveButton();
 
-    if (win) {
-        endButton.classList.remove('hidden'); // Показываем кнопку завершения
-        endButton.textContent = "Открыть карты";
-        // Обновляем текст для ведущего
-        textTable.textContent = "ПОБЕДА!";
-        scrollToTop();
-    } else if (luse) {
-        endButton.classList.remove('hidden'); // Показываем кнопку завершения
-        endButton.textContent = "Открыть карты";
-        // Обновляем текст для ведущего
-        textTable.textContent = "ПРОИГРЫШ";
-        scrollToTop();
-    }
-    if (endButton.textContent === 'Открыть карты') {
-        removeAllOnClick();
-        FinishClick();
-    }
-}
+  const targets = state.selectedBoardIndices.slice();
+  state.selectedBoardIndices = [];
 
-function handleNextTurn() {
-    if (turne === "ved") {
-        displayShuffledCards('.chuse-card'); // Действия ведущего
-        scrollToDown();
-    } else {
-        scrollToTop();
-    }
-}
-
-function updateText() {
-    const textSecond = document.getElementById('text-for-players');
-    const textTable = document.querySelector('.table-loading');
-    const textRound = document.getElementById('round');
-    const endButton = document.querySelector('.btn.end');
-
-    if (turne === "ved" && !luse) {
-        if (win) {
-            // Обновляем текст для всех элементов
-            textTable.textContent = "ПОБЕДА";
-            textSecond.textContent = `Поздравляю! Вы нашли загаданную карту.`;
-            textRound.textContent = "ПОБЕДА";
-            scrollToTop();
-        } else {
-            playSound(clickSound);
-            // Обновляем текст для ведущего
-            textTable.textContent = "Ход ведущего";
-            endButton.classList.remove('hidden');
-            endButton.textContent = "Продолжить";
-            textSecond.textContent = textForPlayers[round];
-            textRound.textContent = `РАУНД ${round + 1}`;
-        }
-    } else {
-        // Обновляем текст для игроков
-        textTable.textContent = "Ход игроков";
-        if (luse === true) {
-            textRound.textContent = `ПРОИГРЫШ`;
-            textSecond.textContent = "Вы проиграли. Попробуйте еще раз.";
-            scrollToTop();
-        }
-    }
-}
-
-function openBack(back) {
-    const cards = document.querySelectorAll('.chuse-card'); // Получаем все элементы с классом .card
-
-    // Применяем стили к элементам на основе перемешанных индексов
-    for (let i = 0; i < cards.length; i++) {
-        // Удаляем текущее фоновое изображение, если оно есть
-        cards[i].style.backgroundImage = '';
-        cards[i].style.backgroundPosition = '';
-        cards[i].style.backgroundSize = '';
-
-        // Создаем объект со стилями
-        const styles = {
-            'background-image': `url(${urlImgsBack[back]})`,
-            'background-size': '100%',
-        };
-
-        // Применяем стили к текущей карте
-        Object.assign(cards[i].style, styles);
-    }
-}
-
-function chuseCardHints(number) {
-    if (turne === "ved" && chuseHint === false && !luse && !win) {
-        playSound(clickSound);
-        const cards = document.querySelectorAll('.chuse-card');
-        const confirmButton = document.querySelector('.container-btn-confirm');
-
-        // Убираем выделение с предыдущей карты, если она была выбрана
-        if (selectedCardIndex !== null) {
-            cards[selectedCardIndex].classList.remove('selected');
-        }
-
-        // Если нажата та же карта, снимаем выделение
-        if (selectedCardIndex === number - 1) {
-            selectedCardIndex = null; // Сброс выбора
-            confirmButton.classList.add('hidden'); // Скрываем кнопку
-        } else {
-            // Устанавливаем новое выделение
-            selectedCardIndex = number - 1; // Обновляем индекс выбранной карты
-            cards[selectedCardIndex].classList.add('selected');
-            confirmButton.classList.remove('hidden'); // Показываем кнопку
-        }
-        scrollToDown();
-    }
-}
-
-function chusePlayersCards(number) {
-    if (turne !== "player" || notPush) return;
-
-    const cards = document.querySelectorAll('.card');
-    const confirmButton = document.querySelector('.btn-confirm.ok');
-
-    const cardIndex = number - 1;
-    const cardElement = cards[cardIndex];
-
-    if (cardElement.classList.contains('deleted')) return;
-
-    // Определяем максимальное количество карт, которое можно выбрать в текущем раунде
-    const maxCardsToSelect = chuseCardPlayer === 5 ? 1 : chuseCardPlayer;
-
-    // Проверяем, выбрана ли карта
-    const isSelected = selectedCards.includes(cardIndex);
-
-    if (isSelected) {
-        // Убираем карту из массива выбранных
-        playSound(clickSound);
-        selectedCards = selectedCards.filter(index => index !== cardIndex);
-        cardElement.classList.remove('selected');
-    } else if (selectedCards.length < maxCardsToSelect) {
-        // Добавляем карту, если лимит не превышен
-        playSound(clickSound);
-        selectedCards.push(cardIndex);
-        cardElement.classList.add('selected');
-    }
-    // Управляем видимостью кнопки подтверждения
-    confirmButton.classList.toggle('hidden', selectedCards.length !== maxCardsToSelect);
-}
-
-async function okPlayerCard() {
-    playSound(clickSound);
-    const cards = document.querySelectorAll('.card.selected');
-    const confirmButton = document.querySelector('.btn-confirm.ok');
-    const delay = 1000;
-    const extraDelay = 800;
-
-    notPush = true;
-    selectedCards = [];
-    confirmButton.classList.add('hidden');
-
-    for (let index = 0; index < cards.length; index++) {
-        await pause(delay);
-        playSound(dropSound);
-        cards[index].classList.remove('selected');
-        cards[index].classList.add('deleted');
-        if (cards[index].classList.contains('secret')) {
-            luse = true;
-            console.log("Игрок проиграл, секретная карта была удалена.");
-        }
-    }
-
-    if (round === 5 && luse !== true) {
-        win = true;
-        console.log('Игроки победили: win === ', win);
-    }
-
-    await pause(extraDelay);
-    turne = "ved";
-    NextTurnTable();
-    showSecretCard();
-    notPush = false;
-    playSound(clickSound);
-    scrollToTop();
-}
-
-function showHintsCard(direction) {
+  for (const idx of targets) {
+    await pause(380);
     playSound(dropSound);
+    state.tableCards[idx].eliminatedRound = state.round;
+    ui.guesserTableMeta.textContent = `Осталось ${getRemainingCount()}`;
+    renderBoard(ui.guesserBoardGrid, { revealSecret: false, interactive: false });
+
+    // По правилам Similo, удаление загаданной карты означает мгновенное поражение
+    if (idx === state.secretIndex) {
+      state.result = 'lose';
+      state.lostRound = state.round;
+      await pause(520);
+      state.isResolving = false;
+      openEndScreen();
+      return;
+    }
+  }
+
+  await pause(420);
+  state.isResolving = false;
+
+  if (state.round === 5) {
+    state.result = 'win';
+    openEndScreen();
+    return;
+  }
+
+  state.round += 1;
+  openPassScreen('leader');
+}
+
+/* --- ФИНАЛ --- */
+
+function openEndScreen() {
+  const isWin = state.result === 'win';
+  ui.endTitle.textContent = isWin ? 'Победа!' : 'Поражение';
+  ui.endTitle.className = `screen-title end-title ${isWin ? 'is-win' : 'is-lose'}`;
+  ui.endSub.textContent = isWin
+    ? 'Загаданная карта осталась последней'
+    : `Загаданная карта выбыла в раунде ${state.lostRound}`;
+
+  const secretCard = state.tableCards[state.secretIndex];
+  applyCardSprite(ui.endSecretCard, secretCard);
+  renderCluesStrip(ui.endCluesStrip, state.playedClues);
+
+  state.showEndBoard = false;
+  ui.endBoardGrid.classList.add('hidden');
+  ui.btnToggleEndBoard.textContent = 'Показать весь стол';
+
+  showScreen('end');
+}
+
+/* --- ПРИВЯЗКА СОБЫТИЙ --- */
+
+function bindEvents() {
+  ui.btnSound.addEventListener('click', () => {
+    state.soundEnabled = !state.soundEnabled;
+    saveSoundPref(state.soundEnabled);
+    updateSoundIcon();
+    if (state.soundEnabled) playSound(clickSound);
+  });
+
+  ui.btnRules.addEventListener('click', () => {
     playSound(clickSound);
+    ui.rulesModal.classList.remove('hidden');
+  });
 
-    chuseHint = true;
+  ui.btnRulesClose.addEventListener('click', () => {
+    playSound(clickSound);
+    ui.rulesModal.classList.add('hidden');
+  });
 
-    const cards = document.querySelectorAll('.chuse-card');
-    const hintCardsContainers = document.querySelectorAll('.container-hint-card');
-    const hintCards = document.querySelectorAll('.hint-card');
-    const textHintCards = document.querySelectorAll('.text-hint-card');
-    const confirmButton = document.querySelector('.container-btn-confirm');
-    const buttonClose = document.querySelector('.container-btn-cancel');
+  ui.rulesModal.addEventListener('click', (e) => {
+    if (e.target === ui.rulesModal) ui.rulesModal.classList.add('hidden');
+  });
 
-    // Скрываем кнопку
-    confirmButton.classList.add('hidden');
-    buttonClose.classList.remove('hidden');
+  ui.btnRestartMenu.addEventListener('click', () => {
+    playSound(clickSound);
+    showScreen('mode');
+  });
 
-    // Убираем выделение с выбранной карты
-    cards[selectedCardIndex].classList.remove('selected');
-    cards[selectedCardIndex].classList.add('deleted');
-
-    // Сохраняем индекс выделенной карты в массив открытых подсказок
-    const selectedCard = selectedCardIndex; // Используем индекс
-    openedHints.push(selectedCard);
-
-    // Применяем стили для hint-card на основе выбранной карты
-    const hintIndex = openedHints.length - 1; // Индекс текущей подсказки
-    const cardIndex = openedHints[hintIndex]; // Индекс выбранной карты
-
-    const containerHintCard = hintCardsContainers[hintIndex];
-    const hintCard = hintCards[hintIndex]; // Получаем hintCard по индексу
-    const textHintCard = textHintCards[hintIndex];
-
-    // Применяем стили к hintCard
-    containerHintCard.classList.remove('hidden'); // Делаем подсказку видимой
-
-    Object.assign(hintCard.style, {
-        'background-image': cards[cardIndex].style.backgroundImage || '',
-        'background-position': cards[cardIndex].style.backgroundPosition || 'center',
-        'background-size': cards[cardIndex].style.backgroundSize || 'cover',
-        'transform': `rotate(${direction}deg)` // Поворот в зависимости от направления
+  [ui.modeSingle, ui.modeDouble].forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playSound(clickSound);
+      state.deckMode = btn.dataset.deckMode;
+      ui.modeSingle.classList.toggle('is-active', state.deckMode === 'single');
+      ui.modeDouble.classList.toggle('is-active', state.deckMode === 'double');
     });
+  });
 
-    if (direction === 0) {
-        textHintCard.classList.add('similo');
-        textHintCard.textContent = "Есть что-то общее."
+  ui.toggleAdvanced.addEventListener('change', () => {
+    playSound(clickSound);
+    state.advancedMode = ui.toggleAdvanced.checked;
+  });
+
+  ui.btnToDeckSelect.addEventListener('click', () => {
+    playSound(clickSound);
+    state.deckStep = 'table';
+    updateDeckScreenTitle();
+    showScreen('deck');
+  });
+
+  ui.btnDeckBack.addEventListener('click', () => {
+    playSound(clickSound);
+    if (state.deckMode === 'double' && state.deckStep === 'clues') {
+      state.deckStep = 'table';
+      updateDeckScreenTitle();
     } else {
-        textHintCard.classList.remove('similo');
-        textHintCard.textContent = "Чем-то отличается."
+      showScreen('mode');
     }
+  });
 
-    scrollToDown();
-}
+  ui.btnRandomDeck.addEventListener('click', () => {
+    const randomIndex = Math.floor(Math.random() * DECKS.length);
+    handleDeckSelect(randomIndex);
+  });
 
-function cancelHints() {
-
+  ui.btnPassContinue.addEventListener('click', () => {
     playSound(clickSound);
-
-    chuseHint = false;
-    // Получаем элементы карт и подсказок
-    const cards = document.querySelectorAll('.chuse-card');
-    const hintCardsContainers = document.querySelectorAll('.container-hint-card');
-    const hintCards = document.querySelectorAll('.hint-card');
-    const confirmButton = document.querySelector('.container-btn-confirm');
-    const buttonClose = document.querySelector('.container-btn-cancel');
-
-    // Убираем класс deleted с карты
-    cards[selectedCardIndex].classList.remove('deleted');
-    cards[selectedCardIndex].classList.add('selected');
-
-    // Получаем индекс последней подсказки
-    const lastHintIndex = openedHints.length - 1;
-
-    // Проверяем, если есть хотя бы одна открытая подсказка
-    if (lastHintIndex >= 0) {
-        // Скрываем последнюю подсказку
-        const hintCard = hintCardsContainers[lastHintIndex];
-        hintCard.classList.add('hidden');
-
-        // Удаляем индекс карты из массива открытых подсказок
-        openedHints.pop();
+    if (state.passTarget === 'leader') {
+      openLeaderScreen();
+    } else {
+      openGuesserClue();
     }
-    // Скрываем кнопку отмены и показываем кнопку подтверждения
-    buttonClose.classList.add('hidden');
-    confirmButton.classList.remove('hidden');
-}
+  });
 
-function yesHints() {
+  ui.btnLeaderJump.addEventListener('click', () => {
     playSound(clickSound);
-
-    // Получаем элементы карт и подсказок
-    const cards = document.querySelectorAll('.chuse-card');
-
-    // Убираем класс deleted с карты
-    cards[selectedCardIndex].classList.remove('deleted');
-
-    // Удаляем элемент из vedCards по индексу selectedCardIndex
-    if (selectedCardIndex !== null) {
-        vedCards.splice(selectedCardIndex, 1);
+    if (ui.btnLeaderJump.dataset.dir === 'down') {
+      scrollToEl(ui.leaderHandSection);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  });
 
-    // Сбрасываем выбранную карту
-    selectedCardIndex = null;
-    chuseHint = false;
+  window.addEventListener('scroll', updateLeaderJumpButton, { passive: true });
+  window.addEventListener('resize', updateLeaderJumpButton, { passive: true });
 
-    const buttonClose = document.querySelector('.container-btn-cancel');
-    buttonClose.classList.add('hidden');
-    turne = "player";
+  ui.btnClueKeep.addEventListener('click', () => openLeaderConfirm('keep'));
+  ui.btnClueRemove.addEventListener('click', () => openLeaderConfirm('remove'));
 
-    const textBtn = document.querySelector('.btn.end ');
-    textBtn.textContent = "ПРОДОЛЖИТЬ";
+  ui.btnClueCancel.addEventListener('click', () => {
+    playSound(clickSound);
+    openLeaderScreen({ scrollToHand: window.innerWidth <= 860 });
+  });
 
-    hideSecretCard(); // Скрываем секретную карту от игроков
-    nextRound();
-    openBack(numberDeck[1]); // Выполняем действия игрока
-    NextTurnTable();
-    scrollToTop();
-}
+  ui.btnClueConfirm.addEventListener('click', confirmLeaderClue);
 
-function nextRound() {
-    round++;
-    chuseCardPlayer = round <= 5 ? round : 1;
-    console.log(`Раунд ${round}: Можно выбрать до ${chuseCardPlayer} карт.`);
-}
+  ui.btnToGuesserTable.addEventListener('click', () => {
+    playSound(clickSound);
+    openGuesserTable();
+  });
 
-// Функция для воспроизведения звука
-function playSound(sound) {
-    // Перематываем аудио на начало (если требуется повторное воспроизведение)
-    sound.currentTime = 0;
-    // Воспроизводим звук
-    sound.play();
-}
+  ui.btnBackToClues.addEventListener('click', () => {
+    playSound(clickSound);
+    openGuesserClue();
+  });
 
-function FinishClick() {
-    // Находим кнопку по классу
-    const button = document.querySelector('.btn.end');
+  ui.btnConfirmRemove.addEventListener('click', resolveGuesserRemoval);
 
-    // Проверяем, что элемент существует, и добавляем событие
-    if (button) {
-        button.addEventListener('click', function () {
-            NextTurnTable(); // Вызов функции при клике
-        });
+  ui.endSecretCard.addEventListener('click', () => {
+    openZoom(state.tableCards[state.secretIndex], 'Загаданная карта');
+  });
+
+  ui.endSecretCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openZoom(state.tableCards[state.secretIndex], 'Загаданная карта');
     }
+  });
+
+  ui.btnToggleEndBoard.addEventListener('click', () => {
+    playSound(clickSound);
+    state.showEndBoard = !state.showEndBoard;
+    if (state.showEndBoard) {
+      renderBoard(ui.endBoardGrid, { revealSecret: true, interactive: false });
+      ui.endBoardGrid.classList.remove('hidden');
+      ui.btnToggleEndBoard.textContent = 'Скрыть стол';
+    } else {
+      ui.endBoardGrid.classList.add('hidden');
+      ui.btnToggleEndBoard.textContent = 'Показать весь стол';
+    }
+  });
+
+  ui.btnEndReplay.addEventListener('click', () => {
+    playSound(clickSound);
+    startNewGame();
+  });
+
+  ui.btnEndMenu.addEventListener('click', () => {
+    playSound(clickSound);
+    showScreen('mode');
+  });
+
+  ui.btnZoomClose.addEventListener('click', closeZoom);
+  ui.zoomModal.addEventListener('click', (e) => {
+    if (e.target === ui.zoomModal) closeZoom();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeZoom();
+      ui.rulesModal.classList.add('hidden');
+    }
+  });
 }
 
-function pause(time) {
-    return new Promise(resolve => {
-        setTimeout(resolve, time); // Разрешаем Promise через указанное время
-    });
+function init() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  }
+
+  updateSoundIcon();
+  renderDeckGrid();
+  bindEvents();
+  showScreen('mode');
 }
 
-window.onload = async function () {
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('service-worker.js')
-            .then(registration => {
-                console.log('Service Worker зарегистрирован с областью:', registration.scope);
-            })
-            .catch(error => {
-                console.error('Ошибка при регистрации Service Worker:', error);
-            });
-    }
-
-    // Создание карт для выбора колоды
-    createDeckCards();
-    createGameCards();
-    createHintCards();
-
-    const cardElements = document.querySelectorAll('.deck');
-
-    for (let i = 0; i < urlImgsBack.length; i++) {
-        cardElements[i].style.backgroundImage = `url(${urlImgsBack[i]})`;
-    }
-
-    const load = document.querySelector('.overlay.load');
-    const menu = document.querySelector('.overlay.menu-overlay');
-
-    await pause(1000);
-
-    load.classList.add('hidden');
-    menu.classList.remove('hidden');
-
-    scrollToTop(); // Прокрутка к верхней части страницы
-};
+document.addEventListener('DOMContentLoaded', init);

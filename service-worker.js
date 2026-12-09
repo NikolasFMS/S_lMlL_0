@@ -1,33 +1,32 @@
-const CACHE_NAME = 'SimiloV1'; // Уникальное имя для кэша
+const CACHE_NAME = 'SimiloV4';
 const URLS_TO_CACHE = [
     'index.html',
     'styles.css',
     'script.js',
-    'service-worker.js',
     'manifest.json',
     'sound/click.mp3',
     'sound/drop.mp3',
 
-    // Карты и бонусы
-    'img/deck/animals.jpg', 
-    'img/deck/wildanimals.jpg', 
+    // Карты и рубашки
+    'img/deck/animals.jpg',
+    'img/deck/wildanimals.jpg',
     'img/deck/fables.jpg',
-    'img/deck/history.jpg', 
-    'img/deck/myths.jpg', 
+    'img/deck/history.jpg',
+    'img/deck/myths.jpg',
     'img/deck/spookies.jpg',
-    'img/deck/hogwarts.jpg', 
-    'img/deck/tvary.jpg', 
-    'img/deck/starWars.jpg', 
-    'img/deck/marveldc.jpg',    
-    'img/back/animals.jpg', 
-    'img/back/wildanimals.jpg', 
+    'img/deck/hogwarts.jpg',
+    'img/deck/tvary.jpg',
+    'img/deck/starWars.jpg',
+    'img/deck/marveldc.jpg',
+    'img/back/animals.jpg',
+    'img/back/wildanimals.jpg',
     'img/back/fables.jpg',
-    'img/back/history.jpg', 
-    'img/back/myths.jpg', 
+    'img/back/history.jpg',
+    'img/back/myths.jpg',
     'img/back/spookies.jpg',
-    'img/back/hogwarts.jpg', 
-    'img/back/tvary.jpg', 
-    'img/back/starWars.jpg', 
+    'img/back/hogwarts.jpg',
+    'img/back/tvary.jpg',
+    'img/back/starWars.jpg',
     'img/back/marveldc.jpg',
 
     // Иконки
@@ -42,45 +41,46 @@ const URLS_TO_CACHE = [
     'img/icon_x1024.png',
 ];
 
-// Установка Service Worker и кэширование ресурсов
 self.addEventListener('install', (event) => {
+    self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => {
-                console.log('Кэширование ресурсов');
-                return cache.addAll(URLS_TO_CACHE);
-            })
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(URLS_TO_CACHE))
     );
 });
 
-// Обработка запросов
 self.addEventListener('fetch', (event) => {
-    event.respondWith(
-        caches.match(event.request)
-            .then(response => {
-                // Если есть кэшированный ресурс, возвращаем его
-                if (response) {
+    const url = new URL(event.request.url);
+    const isAppShell =
+        event.request.mode === 'navigate' ||
+        url.pathname.endsWith('.html') ||
+        url.pathname.endsWith('.css') ||
+        url.pathname.endsWith('.js');
+
+    if (isAppShell) {
+        event.respondWith(
+            fetch(event.request)
+                .then((response) => {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
                     return response;
-                }
-                // Если нет, загружаем ресурс из сети
-                return fetch(event.request);
-            })
+                })
+                .catch(() => caches.match(event.request))
+        );
+        return;
+    }
+
+    event.respondWith(
+        caches.match(event.request).then((cached) => cached || fetch(event.request))
     );
 });
 
-// Обновление кэша при активации нового Service Worker
 self.addEventListener('activate', (event) => {
-    const cacheWhitelist = [CACHE_NAME]; // Массив с допустимыми именами кэшей
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    // Удаляем старые кэши
-                    if (cacheWhitelist.indexOf(cacheName) === -1) {
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        })
+        caches
+            .keys()
+            .then((names) =>
+                Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)))
+            )
+            .then(() => self.clients.claim())
     );
 });

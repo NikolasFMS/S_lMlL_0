@@ -1,322 +1,983 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-} 
+:root {
+  --bg: #f4efe6;
+  --surface: #fffdf9;
+  --surface-muted: #ebe3d5;
+  --border: rgba(45, 34, 24, 0.12);
+  --ink: #231b15;
+  --ink-muted: #6c6056;
+  --accent: #d45d1e;
+  --accent-hover: #b84b12;
+  --keep: #157a4f;
+  --keep-soft: rgba(21, 122, 79, 0.12);
+  --remove: #c42b2b;
+  --remove-soft: rgba(196, 43, 43, 0.12);
+  --secret: #d99b16;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 24px rgba(35, 27, 21, 0.08);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
 
 body {
-    user-select: none;
-    /* Отключить выделение текста для всего документа */
-    width: 100%;
-    font-family: "Poppins", sans-serif;
-    font-weight: 500;
-    font-style: normal;
-    background-color: #f5ebdb;
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
-.container {
-    display: flex;
-    flex-direction: row;
-    padding: 10px;
-    flex-wrap: nowrap;
-    justify-content: center;
-    align-items: stretch;
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
-.container {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: center;
-}
-
-.game,
-.hints,
-.menu {
-    /* flex: 1 1 100%; */
-    margin: 5px;
-}
-
-.game,
-.hints,
-.menu {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px;
-    border-radius: 10px;
-}
-
-.menu {
-    max-width: 720px;
-}
-
-.hints {
-    max-width: 500px;
-    background-color: #f9efdf;
-    height: 100%;
-}
-
-.game,
-.select-hints {
-    background-color: #fff;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.hints {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    min-height: 585px;
-}
-
-.played-hints {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    column-gap: 50px;
-    align-items: center;
-    align-content: center;
-    justify-content: space-evenly;
-    padding: 10px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-    width: 100%;
-    min-height: 250px;
-    background-color: #fff;
-}
-
-.card-for-chuse {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-}
-
-.select-hints {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    padding: 10px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-}
-
-h3 {
-    text-align: center;
-}
-
-p {
-    margin-bottom: 5px;
-}
-
-.card-grid,
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-}
-
-.card-grid {
-    margin: 0 auto;
-    margin-bottom: 20px;
-}
-
-.card,
-.hint-card,
-.chuse-card,
-.deck {
-    transition: all 0.3s ease;
-    background-color: #004d47;
-    height: 141.84px;
-    width: 92.16px;
-    border-radius: 7px;
-    box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
-    margin: 2px;
-    background-size: cover;
-    border: 3px solid #ffffff;
-    z-index: auto;
-}
-
-.text-hint-card {
-    font-size: 10px;
-    padding: 2px;
-    text-align: center;
-    color: rgb(134, 30, 30);
-}
-
-.text-hint-card.similo {
-    color: #13904f !important;
-}
-
-.deck:hover {
-    z-index: 20;
-    transform: scale(1.02);
-    /* Увеличение карты при наведении */
-    box-shadow: 0 0 20px #e3943f;
-    /* Подсветка */
-}
-
-/* Стили для каждой карточки */
-.card {
-    padding-top: 100%;
-    /* Сохраняем соотношение сторон 1:1 */
-    position: relative;
-    /* Для корректной работы фона */
-    background-color: #f0f0f0;
-    /* Цвет фона до загрузки изображений */
-    background-size: cover;
-    /* Покрытие фона */
-    background-position: center;
-    /* Центрирование фона */
-    border-radius: 8px;
-}
-
-.card.selected {
-    box-shadow: 0 0 5px rgb(83, 83, 10, 0.4);
-    transform: scale(1.02);
-    border: 3px solid rgb(197, 1, 1);
-}
-
-.chuse-card.selected {
-    box-shadow: 0 0 10px rgba(10, 10, 8, 0.5);
-    transform: scale(1.15);
-    border: 4px solid #ff8a2b;
-}
-
-.deleted {
-    opacity: 0.5;
-}
-
-.deck {
-    height: 34vh;
-    width: 23vh;
-}
-
-.hint-card.selected {
-    border: 2px solid yellow;
-}
-
-.btn-confirm,
-.btn {
-    font-family: "Poppins", sans-serif;
-    font-weight: 400;
-    font-style: normal;    
-    margin-bottom: 10px;
-    padding: 17px 50px;
-    /* Внутренние отступы */
-    background-color: #df6601;
-    /* Цвет фона кнопки */
-    color: white;
-    /* Цвет текста кнопки */
-    border: none;
-    /* Убираем рамку */
-    border-radius: 12px;
-    /* Закругляем углы */
-    cursor: pointer;
-    /* Курсор при наведении */
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    /* Тень кнопки */
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    /* Плавный переход */
-}
-
-.btn-confirm.chuse {
-    margin-top: 0;
-    /* Убираем верхний отступ для кнопки с классом chuse */
-}
-
-.btn-confirm:hover,
-.btn:hover {
-    background-color: #ff8a2b;
-    /* Цвет фона при наведении */
-}
-
-/* Эффект нажатия */
-.deck:active,
-.card:active,
-.btn-confirm:active,
-.btn:active {
-    transform: scale(0.95);
-    /* Уменьшаем размер кнопки, создавая эффект погружения */
-    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
-    /* Уменьшаем тень */
-}
-
-.deack {
-    background-size: cover;
-}
-
-/* Адаптация для телефонов */
-@media (max-width: 900px) {
-    .container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .menu {
-        max-width: 500px;
-    }
-
-    .hints {
-        max-width: 410px
-    }
-
-    .played-hints {
-        padding: 1px;
-        width: 95%;
-    }
-
-    .select-hints {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        align-content: center;
-        justify-content: space-evenly;
-        padding: 5px;
-        border-radius: 10px;
-        margin-bottom: 10px;
-    }
-
-    .menu-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .container-btn-cancel,
-    .container-btn-confirm {
-        display: flex;
-        flex-direction: column;
-    }
-}
-
-.overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgb(157 207 206);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-}
-
-.table-loading{
-    margin-bottom: 10px;
-}
-
-.container-table {
-    display: flex;
-    flex-direction: column;
-    background-color: #f5ebdb;
-    justify-content: center;
-    border-radius: 5px;
-    padding: 20px 50px;
-    box-shadow: 0 2px 10px #0000001a;
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .hidden {
-    display: none !important;
+  display: none !important;
+}
+
+/* Оболочка приложения — один экран без лишней прокрутки */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Шапка */
+.topbar {
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.topbar-brand {
+  font-family: "Rubik", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.round-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.step-dot.is-done {
+  background: var(--keep-soft);
+  color: var(--keep);
+}
+
+.step-dot.is-current {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  transition: background-color 0.15s var(--ease);
+}
+
+.icon-btn:hover {
+  background: var(--surface-muted);
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Основная рабочая область */
+.stage {
+  flex: 1;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: fadeIn 0.2s var(--ease);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Панели для центрированных шагов */
+.panel {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel-narrow {
+  max-width: 440px;
+}
+
+.panel-medium {
+  max-width: 560px;
+}
+
+.panel-center {
+  align-items: center;
+  text-align: center;
+}
+
+/* Типографика */
+.screen-header {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.screen-title {
+  font-family: "Rubik", sans-serif;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.screen-sub {
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.kicker {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.meta-line {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meta-caption {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Кнопки */
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  min-height: 46px;
+  padding: 10px 20px;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.14s var(--ease), background-color 0.14s var(--ease), opacity 0.14s var(--ease);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #dfd5c4;
+}
+
+.btn-ghost {
+  min-height: 40px;
+  padding: 8px 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.btn-ghost:hover {
+  color: var(--ink);
+  background: var(--surface-muted);
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-clue:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-primary:disabled,
+.btn-clue:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-full {
+  width: 100%;
+  max-width: 420px;
+}
+
+.action-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.screen-footer {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+/* Экран 1: Выбор режима */
+.option-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.choice-tile {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+}
+
+.choice-tile:hover {
+  border-color: rgba(212, 93, 30, 0.45);
+}
+
+.choice-tile.is-active {
+  border-color: var(--accent);
+  background: rgba(212, 93, 30, 0.06);
+}
+
+.choice-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.choice-sub {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.switch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: #cfc6b8;
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color 0.18s var(--ease);
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s var(--ease);
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--accent);
+}
+
+.switch-input:checked + .switch-track::after {
+  transform: translateX(20px);
+}
+
+/* Экран 2: Сетка выбора колод */
+.deck-grid {
+  width: 100%;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.deck-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.deck-cover {
+  width: 100%;
+  aspect-ratio: 65 / 100;
+  border-radius: 10px;
+  background-color: #203734;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(35, 27, 21, 0.14);
+  transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.deck-item:hover .deck-cover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(212, 93, 30, 0.28);
+}
+
+.deck-item:active .deck-cover {
+  transform: scale(0.96);
+}
+
+.deck-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+/* Общие стили игровых карт (спрайт 65:100) */
+.card-sprite {
+  background-color: #1d3633;
+  background-repeat: no-repeat;
+  border-radius: 9px;
+  border: 2.5px solid #fff;
+  box-shadow: 0 3px 10px rgba(35, 27, 21, 0.15);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s var(--ease), opacity 0.2s var(--ease), filter 0.2s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+/* Игровой стол 4×3 */
+.board-grid {
+  width: 100%;
+  max-width: min(460px, 55dvh);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.board-grid-compact {
+  max-width: min(380px, 46dvh);
+  gap: 6px;
+}
+
+.board-card {
+  width: 100%;
+  aspect-ratio: 65 / 100;
+  cursor: pointer;
+}
+
+.board-card:hover:not(.is-eliminated) {
+  transform: translateY(-2px);
+}
+
+.board-card.is-secret {
+  border-color: var(--secret);
+  box-shadow: 0 0 0 3px rgba(217, 155, 22, 0.35), 0 6px 14px rgba(35, 27, 21, 0.2);
+}
+
+.board-card.is-selected {
+  border-color: var(--remove);
+  box-shadow: 0 0 0 3px rgba(196, 43, 43, 0.32);
+  transform: scale(0.96);
+}
+
+.board-card.is-eliminated {
+  filter: grayscale(0.9);
+  opacity: 0.38;
+  cursor: default;
+}
+
+.card-mark {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  pointer-events: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.card-mark-secret {
+  background: var(--secret);
+}
+
+.card-mark-selected {
+  background: var(--remove);
+}
+
+.card-mark-eliminated {
+  background: rgba(35, 27, 21, 0.78);
+}
+
+/* Кнопка лупы на карте */
+.zoom-trigger {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(35, 27, 21, 0.68);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  opacity: 0.85;
+  transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.zoom-trigger:hover {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.zoom-trigger svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Полоса сыгранных подсказок (без наложений при повороте 90°) */
+.clues-strip {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.clue-thumb-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.clue-thumb-item:hover .clue-frame {
+  transform: translateY(-2px);
+}
+
+.clue-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clue-label.is-keep {
+  color: var(--keep);
+}
+
+.clue-label.is-remove {
+  color: var(--remove);
+}
+
+/* Точная геометрия повёрнутой и вертикальной подсказки */
+.clue-frame {
+  --clue-h: 96px;
+  --clue-w: calc(var(--clue-h) * 0.65);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.16s var(--ease);
+}
+
+.clue-frame.is-keep {
+  width: var(--clue-w);
+  height: var(--clue-h);
+}
+
+.clue-frame.is-remove {
+  width: var(--clue-h);
+  height: var(--clue-w);
+}
+
+.clue-frame-lg {
+  --clue-h: 196px;
+}
+
+.clue-face {
+  width: var(--clue-w);
+  height: var(--clue-h);
+}
+
+.clue-frame.is-keep .clue-face {
+  border-color: var(--keep);
+}
+
+.clue-frame.is-remove .clue-face {
+  border-color: var(--remove);
+  transform: rotate(90deg);
+}
+
+/* Единый экран ведущего: поле + рука рядом на ПК и с быстрым перелистыванием на мобильных */
+.leader-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.leader-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  scroll-margin-top: 12px;
+}
+
+.leader-hand-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.section-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-jump-fab {
+  position: fixed;
+  right: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 40;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(35, 27, 21, 0.28);
+  transition: transform 0.14s var(--ease), background-color 0.14s var(--ease), opacity 0.16s var(--ease);
+}
+
+.btn-jump-fab:hover {
+  background: var(--accent);
+}
+
+.btn-jump-fab:active {
+  transform: scale(0.95);
+}
+
+.hand-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.hand-card {
+  width: 100%;
+  aspect-ratio: 65 / 100;
+  cursor: pointer;
+}
+
+.hand-card:hover {
+  transform: translateY(-3px);
+}
+
+.hand-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(212, 93, 30, 0.32), 0 8px 18px rgba(35, 27, 21, 0.2);
+  transform: translateY(-5px);
+}
+
+/* Кнопки выбора типа подсказки */
+.direction-bar {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.direction-bar.is-single {
+  grid-template-columns: 1fr;
+}
+
+.btn-clue {
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.14s var(--ease), opacity 0.14s var(--ease);
+}
+
+.btn-keep {
+  background: var(--keep);
+}
+
+.btn-remove {
+  background: var(--remove);
+}
+
+.clue-arrow {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+/* Витрина подсказки (подтверждение / показ угадывающим) */
+.clue-showcase {
+  min-height: 204px;
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+}
+
+.clue-verdict {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.clue-verdict.is-keep {
+  color: var(--keep);
+}
+
+.clue-verdict.is-remove {
+  color: var(--remove);
+}
+
+/* Экран финала */
+.end-title.is-win {
+  color: var(--keep);
+}
+
+.end-title.is-lose {
+  color: var(--remove);
+}
+
+.end-secret-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.end-secret-card {
+  width: 132px;
+  aspect-ratio: 65 / 100;
+  border-color: var(--secret) !important;
+  box-shadow: 0 0 0 4px rgba(217, 155, 22, 0.3), 0 10px 24px rgba(35, 27, 21, 0.2);
+  cursor: pointer;
+}
+
+/* Модальные окна */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 19, 14, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 100;
+  animation: fadeIn 0.15s var(--ease);
+}
+
+.zoom-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.zoom-card {
+  width: min(76vw, 310px);
+  aspect-ratio: 65 / 100;
+  border-radius: 14px;
+  border-width: 3px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.zoom-caption {
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.zoom-close {
+  min-width: 140px;
+}
+
+.rules-panel {
+  gap: 14px;
+}
+
+.rules-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rules-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.rules-list li {
+  padding-left: 14px;
+  position: relative;
+}
+
+.rules-list li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .leader-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    max-width: 520px;
+    padding-bottom: 60px;
+  }
+
+  .leader-section .board-grid {
+    max-width: min(460px, 60dvh);
+  }
+}
+
+/* Адаптация под смартфоны */
+@media (max-width: 680px) {
+  .topbar {
+    height: 50px;
+    padding: 0 12px;
+  }
+
+  .step-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 0.72rem;
+  }
+
+  .stage {
+    padding: 10px 12px 18px;
+    justify-content: flex-start;
+  }
+
+  .panel,
+  .leader-hand-panel {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .option-group {
+    grid-template-columns: 1fr;
+  }
+
+  .deck-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .board-grid {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .hand-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 340px;
+  }
+
+  .clue-frame {
+    --clue-h: 78px;
+  }
+
+  .clue-frame-lg {
+    --clue-h: 176px;
+  }
+
+  .clue-showcase {
+    min-height: 172px;
+  }
+
+  .clues-strip {
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .zoom-trigger {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
