@@ -3,11 +3,18 @@
 
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="img/favicon.ico" type="image/x-icon">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fffdf9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Similo">
   <meta name="description" content="Автономная версия настольной игры Similo.">
   <meta property="og:title" content="Similo">
   <meta property="og:description" content="Автономная версия настольной игры Similo.">
+  <link rel="icon" href="img/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="192x192" href="img/icon_x192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="img/icon_x512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Rubik:wght@600;700&display=swap" rel="stylesheet">
@@ -31,39 +38,37 @@
       </nav>
 
       <div class="topbar-actions">
-        <button class="icon-btn" id="btnSound" type="button" aria-label="Звук" title="Звук">
-          <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-          <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
+        <button class="icon-btn hidden" id="btnHomeMenu" type="button" aria-label="На главный экран" title="На главный экран">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
           </svg>
         </button>
 
-        <button class="icon-btn" id="btnRules" type="button" aria-label="Правила" title="Правила">
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="Настройки" title="Настройки">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
-        </button>
-
-        <button class="icon-btn hidden" id="btnRestartMenu" type="button" aria-label="В меню" title="Новая партия">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-            <path d="M3 3v5h5"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
       </div>
     </header>
 
     <main class="stage">
-      <!-- ЭКРАН 1: Настройка режима -->
+      <!-- ЭКРАН 1: Главный экран / Настройка партии -->
       <section class="screen" id="screenMode" aria-labelledby="modeTitle">
+        <!-- Управление сохранённой партией -->
+        <div class="panel panel-narrow saved-panel hidden" id="savedGameCard">
+          <div class="saved-head">
+            <h2 class="saved-title">Сохранённая партия</h2>
+            <p class="screen-sub" id="savedGameMeta"></p>
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn-secondary" id="btnSavedDiscard">Сбросить</button>
+            <button type="button" class="btn-primary" id="btnSavedResume">Продолжить</button>
+          </div>
+        </div>
+
         <div class="panel panel-narrow">
           <h1 class="screen-title" id="modeTitle">Новая партия</h1>
 
@@ -89,6 +94,12 @@
 
           <button type="button" class="btn-primary btn-full" id="btnToDeckSelect">Выбрать колоду</button>
         </div>
+
+        <!-- Компактный статус офлайна и кнопка установки -->
+        <div class="pwa-bar" id="homePwaBar">
+          <span class="pwa-status-text" id="homeOfflineStatus">Проверка офлайн-режима…</span>
+          <button type="button" class="btn-install-inline hidden" id="btnHomeInstall">Установить</button>
+        </div>
       </section>
 
       <!-- ЭКРАН 2: Выбор колоды -->
@@ -108,7 +119,13 @@
           <p class="kicker" id="passKicker"></p>
           <h1 class="screen-title" id="passTitle">Ход ведущего</h1>
           <p class="screen-sub" id="passSub"></p>
-          <button type="button" class="btn-primary btn-full" id="btnPassContinue">Открыть</button>
+
+          <button type="button" class="btn-primary btn-full hidden" id="btnPassContinue">Открыть</button>
+
+          <button type="button" class="btn-hold btn-full hidden" id="btnHoldOpen">
+            <span class="hold-fill" id="holdFill" aria-hidden="true"></span>
+            <span class="hold-label">Удерживайте, чтобы открыть</span>
+          </button>
         </div>
       </section>
 
@@ -219,19 +236,69 @@
     </main>
   </div>
 
-  <!-- Модальное окно увеличения карты -->
-  <div class="modal-backdrop hidden" id="zoomModal" role="dialog" aria-modal="true" aria-label="Увеличенная карта">
-    <div class="zoom-content">
-      <div class="zoom-card" id="zoomCard"></div>
-      <p class="zoom-caption hidden" id="zoomCaption"></p>
-      <button type="button" class="btn-secondary zoom-close" id="btnZoomClose">Закрыть</button>
+  <!-- Модальное окно настроек -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="panel panel-narrow modal-sheet">
+      <div class="modal-head">
+        <h2 class="screen-title" id="settingsTitle">Настройки</h2>
+        <button type="button" class="icon-btn" id="btnSettingsClose" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <label class="switch-row" for="toggleSound">
+          <span class="switch-copy">
+            <span class="choice-title">Звук</span>
+          </span>
+          <input type="checkbox" id="toggleSound" class="switch-input">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row" for="toggleHaptics">
+          <span class="switch-copy">
+            <span class="choice-title">Тактильная отдача</span>
+            <span class="choice-sub" id="hapticsSub">Вибрация при нажатиях</span>
+          </span>
+          <input type="checkbox" id="toggleHaptics" class="switch-input">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <label class="switch-row" for="toggleWakeLock">
+          <span class="switch-copy">
+            <span class="choice-title">Не выключать экран</span>
+            <span class="choice-sub" id="wakeLockSub">Экран остаётся активным во время игры</span>
+          </span>
+          <input type="checkbox" id="toggleWakeLock" class="switch-input">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <button type="button" class="settings-action-row" id="btnOpenRules">
+          <span class="choice-title">Правила игры</span>
+          <span class="settings-chevron" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-pwa">
+        <p class="pwa-status-text" id="settingsOfflineStatus">Проверка офлайн-режима…</p>
+
+        <button type="button" class="btn-primary btn-full hidden" id="btnSettingsInstall">Установить на устройство</button>
+
+        <button type="button" class="btn-secondary btn-full" id="btnReinstallApp">Переустановить приложение</button>
+        <p class="settings-hint" id="reinstallHint">Обновит офлайн-файлы, сохранив текущую партию и не затрагивая другие приложения.</p>
+      </div>
     </div>
   </div>
 
   <!-- Модальное окно правил -->
   <div class="modal-backdrop hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
-    <div class="panel panel-narrow rules-panel">
-      <div class="rules-head">
+    <div class="panel panel-narrow modal-sheet">
+      <div class="modal-head">
         <h2 class="screen-title" id="rulesTitle">Правила Similo</h2>
         <button type="button" class="icon-btn" id="btnRulesClose" aria-label="Закрыть">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -248,6 +315,37 @@
         <li>За 5 раундов угадывающие убирают: <strong>1 → 2 → 3 → 4 → 1</strong>.</li>
         <li>Если убрана загаданная карта — мгновенное поражение. Если осталась последней — победа.</li>
       </ul>
+    </div>
+  </div>
+
+  <!-- Инструкция установки на iPhone / iPad -->
+  <div class="modal-backdrop hidden" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <div class="panel panel-narrow modal-sheet">
+      <div class="modal-head">
+        <h2 class="screen-title" id="iosInstallTitle">Установка на iPhone</h2>
+        <button type="button" class="icon-btn" id="btnIosInstallClose" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <ol class="ios-steps">
+        <li>Нажмите кнопку <strong>«Поделиться»</strong> на панели Safari.</li>
+        <li>Выберите <strong>«На экран «Домой»»</strong> и нажмите <strong>«Добавить»</strong>.</li>
+      </ol>
+
+      <button type="button" class="btn-primary btn-full" id="btnIosInstallOk">Понятно</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно увеличения карты -->
+  <div class="modal-backdrop hidden" id="zoomModal" role="dialog" aria-modal="true" aria-label="Увеличенная карта">
+    <div class="zoom-content">
+      <div class="zoom-card" id="zoomCard"></div>
+      <p class="zoom-caption hidden" id="zoomCaption"></p>
+      <button type="button" class="btn-secondary zoom-close" id="btnZoomClose">Закрыть</button>
     </div>
   </div>
 
